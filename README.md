@@ -21,18 +21,17 @@ Test ROC-AUC on 58 patients never used for training:
 
 | Models | Test ROC-AUC |
 |---|:-:|
-| Missing-data strategies and classifiers in `results/` | 0.57 – 0.69 |
+| Missing-data strategies and classifiers in `results/` | 0.56 – 0.69 |
 | XGBoost with past test results | **0.783** (CV 0.793 ± 0.057) |
 
-- No missing-data strategy clearly wins.
+- No missing-data strategy clearly wins. MICE, the slowest one (about 50 minutes), scores 0.56 – 0.63
+  on the test patients.
 - The best model also uses tests that are mostly missing, such as ejection fraction or left
   ventricle diameter. Each one enters as its last known value and its running mean, using only past
   records.
 - At the default threshold that model finds 40% of the positive records with 43% precision, so it
   is not ready to support decisions. Its average precision (0.33) does not beat the simpler models
   (up to 0.42): it ranks patients better overall, but not at the very top of the list.
-
-The MICE run is still being computed and is not in the table yet.
 
 Full tables and ROC curves are in [`results/`](results).
 ![ROC curves](results/roc_main.png)
@@ -91,8 +90,7 @@ python run_pipeline.py prepare  --data data/registry.xlsx
 python run_pipeline.py evaluate --strategy simple    # none, simple, linear, knn, mice
 python run_pipeline.py history  --data data/registry.xlsx
 python run_pipeline.py report
-
-python ```
+```
 
 Add `--include-target-proxy` to `prepare`, `evaluate` and `report` to see how much the excluded
 column inflates the metrics.
