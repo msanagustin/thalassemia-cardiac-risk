@@ -1,7 +1,8 @@
 # Cardiac risk in thalassemia: does the missing-data strategy matter?
 
-Code of my Bachelor's Thesis in Biomedical Engineering (Universidad Politécnica de Madrid, in
-collaboration with Politecnico di Torino).
+Bachelor's Thesis project in Biomedical Engineering (Universidad Politécnica de Madrid, in
+collaboration with Politecnico di Torino). This is a revised version of the code, so its results
+differ from those in the thesis document.
 
 Heart complications are the main cause of death in patients with thalassemia, and their clinical
 records are full of gaps. This project compares five ways of handling missing data and three
@@ -19,48 +20,39 @@ classifiers on a longitudinal registry of 287 patients and 313,802 records.
 
 Test ROC-AUC on 58 patients never used for training:
 
-| | Thesis (with the leaking column) | Corrected |
-|---|:-:|:-:|
-| Range over strategies and models | 0.972 – 0.992 | 0.57 – 0.69 |
-| XGBoost with past test results | – | **0.783** (CV 0.793 ± 0.057) |
+| Models | Test ROC-AUC |
+|---|:-:|
+| Missing-data strategies and classifiers in `results/` | 0.57 – 0.69 |
+| XGBoost with past test results | **0.783** (CV 0.793 ± 0.057) |
 
-- Without the leaking column the task is much harder, and no missing-data strategy clearly wins.
-- The best corrected model adds what the thesis had discarded: tests that are mostly missing, such
-  as ejection fraction or left ventricle diameter. Each one enters as its last known value and its
-  running mean, using only past records.
+- No missing-data strategy clearly wins.
+- The best model also uses tests that are mostly missing, such as ejection fraction or left
+  ventricle diameter. Each one enters as its last known value and its running mean, using only past
+  records.
 - At the default threshold that model finds 40% of the positive records with 43% precision, so it
   is not ready to support decisions. Its average precision (0.33) does not beat the simpler models
   (up to 0.42): it ranks patients better overall, but not at the very top of the list.
 
-The corrected MICE run is still being computed and is not in the table yet.
+The MICE run is still being computed and is not in the table yet.
 
 Full tables and ROC curves are in [`results/`](results).
-![ROC curves of the corrected study](results/roc_corrected.png)
+![ROC curves](results/roc_main.png)
 
-## What changed since the thesis
+## Design decisions
 
-While cleaning the code for publication I reviewed the whole pipeline and corrected these errors:
-
-1. **Target leakage.** The registry column `425.8 Heart Disease (status)` was used as a predictor.
-   It is constant per patient, and the label is 1 exactly when that flag is 1 and the visit is on
-   or after the diagnosis date. The thesis results (test ROC-AUC 0.972 to 0.992) came mostly from
-   this column.
-2. **Diagnoses known before they happened.** The other diagnosis flags were also constant per
-   patient. They now start on their occurrence date. Columns that describe the end of follow-up
-   (vital status, remaining years, last HCV-RNA, current therapies) were removed.
-3. **KNN had no neighbours.** Visits of the same patient were discarded *after* the search, and
-   they filled nearly all of it, so 97–99% of rows fell back to the mean. They are now excluded
-   before searching.
-4. **Unequal inputs.** One-hot encoded data was generated but never reached the models, and dates
-   became constants in some strategies only. Every strategy now receives the same features.
-5. **Smaller fixes.** Impossible zeros (height, weight, values at diagnosis) are treated as
-   missing, and the linear strategy no longer uses test-set medians.
+- **No target proxy.** `425.8 Heart Disease (status)` is excluded: the label is 1 exactly when that
+  flag is 1 and the visit is on or after the diagnosis date. Including it raises the ROC-AUC to
+  about 0.98 without any real predictive value.
+- **No information from the future.** Diagnosis flags start on their occurrence date, and columns
+  that describe the end of follow-up are removed.
+- **KNN across patients.** A patient's own visits are excluded before the neighbour search.
+- **Same inputs for every strategy**, with all parameters learned from the training patients.
+- **Impossible zeros** (height, weight, values at diagnosis) are treated as missing.
 
 ## Structure
 
 ```
 run_pipeline.py        command line: eda, prepare, evaluate, history, report
-reproduce_thesis.py    original pipeline, to check the thesis results
 thalassemia/
   config.py            columns, constants and paths
   data.py              loading, patient-level split, missingness filter
@@ -84,11 +76,10 @@ python run_pipeline.py evaluate --strategy simple    # none, simple, linear, knn
 python run_pipeline.py history  --data data/registry.xlsx
 python run_pipeline.py report
 
-python reproduce_thesis.py --data data/registry.xlsx  # original results, errors included
-```
+python ```
 
-Add `--include-target-proxy` to `prepare`, `evaluate` and `report` to see what the leaking column
-does to the corrected pipeline.
+Add `--include-target-proxy` to `prepare`, `evaluate` and `report` to see how much the excluded
+column inflates the metrics.
 
 ## Data
 

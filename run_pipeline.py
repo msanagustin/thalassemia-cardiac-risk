@@ -19,7 +19,7 @@ from thalassemia.config import OUTPUTS, RESULTS
 
 
 def variant(args) -> str:
-    return "with_target_proxy" if args.include_target_proxy else "corrected"
+    return "with_target_proxy" if args.include_target_proxy else "main"
 
 
 def run_eda(args):
@@ -66,7 +66,7 @@ def run_history(args):
 
     train = features.last_record_per_quarter(train)
     metrics, curves = modeling.evaluate(train, test, "none", args.jobs)
-    folder = OUTPUTS / "corrected"
+    folder = OUTPUTS / "main"
     folder.mkdir(parents=True, exist_ok=True)
     metrics.assign(Imputation="history").to_csv(folder / "metrics_history.csv", index=False)
     curves.to_csv(folder / "roc_history.csv", index=False)
