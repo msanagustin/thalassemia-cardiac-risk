@@ -14,7 +14,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from thalassemia import data, eda, features, imputation, modeling
+from thalassemia import clinical_rules, data, eda, features, imputation, modeling
 from thalassemia.config import OUTPUTS, RESULTS
 
 
@@ -30,8 +30,13 @@ def run_eda(args):
     eda.plot_distributions(features.clean_measurements(df), OUTPUTS / "eda_plots")
 
 
+def load_split(path):
+    registry = clinical_rules.apply_clinical_rules(data.load_registry(path))
+    return data.split_by_patient(registry)
+
+
 def run_prepare(args):
-    train, test = data.split_by_patient(data.load_registry(args.data))
+    train, test = load_split(args.data)
     keep = data.columns_with_enough_data(train)
     train, test = train[keep], test[keep]
     folder = OUTPUTS / variant(args)
@@ -56,7 +61,7 @@ def run_evaluate(args):
 
 def run_history(args):
     """XGBoost with past test results and one training record per quarter."""
-    train, test = data.split_by_patient(data.load_registry(args.data))
+    train, test = load_split(args.data)
     regular = features.build_features(train[data.columns_with_enough_data(train)]).columns
     train, test = features.build_features(train), features.build_features(test)
     sparse = [c for c in train if c not in regular and train[c].notna().any()]

@@ -37,6 +37,22 @@ The MICE run is still being computed and is not in the table yet.
 Full tables and ROC curves are in [`results/`](results).
 ![ROC curves](results/roc_main.png)
 
+## Pipeline
+
+1. **Exploration** (`eda.py`): cohort summary, missing values per feature, longest gaps and
+   distributions.
+2. **Clinical rules** (`clinical_rules.py`): fixed facts, persistent diagnoses, height and weight
+   are copied between visits of the same patient, following the criteria of the clinicians.
+3. **Split** (`data.py`): 80/20 by patient, stratified by the label of the last visit.
+4. **Filtering** (`data.py`): features with more than 40% missing values are dropped, except in the
+   model that uses past test results.
+5. **Cleaning and features** (`features.py`): impossible zeros, dated diagnoses, BMI, disease
+   duration, years since first transfusion and chelation, and one-hot encoding.
+6. **Imputation** (`imputation.py`): the five strategies. For KNN, *k* is chosen among 11, 31 and
+   51 by hiding 2% of the known values and measuring the reconstruction error.
+7. **Models** (`modeling.py`): patient-grouped, stratified cross-validation and a final evaluation
+   on the test patients.
+
 ## Design decisions
 
 - **No target proxy.** `425.8 Heart Disease (status)` is excluded: the label is 1 exactly when that
@@ -54,6 +70,7 @@ Full tables and ROC curves are in [`results/`](results).
 run_pipeline.py        command line: eda, prepare, evaluate, history, report
 thalassemia/
   config.py            columns, constants and paths
+  clinical_rules.py    filling rules agreed with the clinicians
   data.py              loading, patient-level split, missingness filter
   features.py          cleaning, dated diagnoses, clinical features, encoding
   imputation.py        the five missing-data strategies

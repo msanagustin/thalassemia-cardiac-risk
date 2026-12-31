@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from thalassemia import data, features, imputation, modeling
+from thalassemia import clinical_rules, data, features, imputation, modeling
 from thalassemia.config import DATE, ID, TARGET, TARGET_PROXY
 
 OCCURRENCE = TARGET_PROXY.replace("(status)", "(occurrence date)")
@@ -134,3 +134,19 @@ def test_lab_history_only_looks_back(registry):
 def test_one_record_per_quarter(registry):
     doubled = pd.concat([registry, registry], ignore_index=True)
     assert len(features.last_record_per_quarter(doubled)) == len(registry)
+
+
+def test_clinical_rules_fill_only_within_the_patient():
+    df = pd.DataFrame(
+        {
+            ID: ["a", "a", "a", "b"],
+            DATE: pd.to_datetime(["2000", "2001", "2002", "2000"]),
+            "Genotype": [np.nan, 3.0, np.nan, np.nan],
+            "Weight": [np.nan, 50.0, np.nan, np.nan],
+            "Hb": [np.nan, 10.0, np.nan, np.nan],
+        }
+    )
+    filled = clinical_rules.apply_clinical_rules(df)
+    np.testing.assert_array_equal(filled["Genotype"], [3, 3, 3, np.nan])
+    np.testing.assert_array_equal(filled["Weight"], [np.nan, 50, 50, np.nan])
+    np.testing.assert_array_equal(filled["Hb"], df["Hb"])
