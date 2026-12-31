@@ -1,0 +1,17 @@
+# Patient data and anything derived from it at row level: never commit
+data/
+outputs/
+*.xlsx
+*.xls
+*.ods
+*.csv
+*.pkl
+*.parquet
+!results/*.csv
+
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+.ipynb_checkpoints/
+.DS_Store
