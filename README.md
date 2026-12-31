@@ -1,8 +1,7 @@
 # Cardiac risk in thalassemia: does the missing-data strategy matter?
 
-Bachelor's Thesis project in Biomedical Engineering (Universidad Politécnica de Madrid, in
-collaboration with Politecnico di Torino). This is a revised version of the code, so its results
-differ from those in the thesis document.
+Machine learning project based on my Bachelor's Thesis in Biomedical Engineering (Universidad
+Politécnica de Madrid, in collaboration with Politecnico di Torino).
 
 Heart complications are the main cause of death in patients with thalassemia, and their clinical
 records are full of gaps. This project compares five ways of handling missing data and three
